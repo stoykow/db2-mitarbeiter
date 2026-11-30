@@ -1,0 +1,137 @@
+/* Hier stehen die Farben zur Wiederverwendung mit var(). */
+:root {
+    color-scheme: light;
+    --hintergrund: #edf0e9;
+    --papier: #fffef9;
+    --tinte: #172d2a;
+    --sekundaer: #4a635b;
+    --linie: #d8e1d9;
+    --akzent: #1f6051;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--hintergrund);
+    color: var(--tinte);
+}
+
+.rahmen {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: clamp(1rem, 7vw, 5rem) 1rem 2rem;
+}
+
+.kopf {
+    padding: clamp(1.2rem, 5vw, 2.2rem);
+    margin-bottom: 1rem;
+    border-radius: 1rem;
+    color: #fffef9;
+    background: linear-gradient(115deg, #172d2a, #2a5142);
+}
+
+h1, h2, p, dl, dd { margin: 0; }
+h1 { font-size: clamp(1.8rem, 5.5vw, 2.5rem); letter-spacing: -.045em; }
+h2 { font-size: 1.25rem; }
+
+.karte {
+    background: var(--papier);
+    padding: clamp(1.2rem, 5vw, 2.2rem);
+    border: 1px solid var(--linie);
+    border-radius: 1rem;
+    box-shadow: 0 10px 22px #172d2a0c;
+}
+
+/* Das Grid setzt die Eingabefelder untereinander. */
+.login { display: grid; gap: 1rem; margin-top: 1rem; }
+label { display: grid; gap: .3rem; font-weight: 650; }
+input, button { font: inherit; }
+
+input {
+    width: 100%;
+    padding: .6rem .75rem;
+    border: 1px solid #aabbb0;
+    border-radius: .45rem;
+    background: #fff;
+    color: inherit;
+}
+
+button {
+    padding: .6rem 1rem;
+    min-height: 2.7rem;
+    border: 1px solid transparent;
+    border-radius: .45rem;
+    color: #fff;
+    background: var(--akzent);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:hover { background: #16493f; }
+button:disabled { opacity: .55; cursor: default; }
+
+:focus-visible {
+    outline: 3px solid var(--akzent);
+    outline-offset: 3px;
+}
+
+.meldung {
+    margin-bottom: 1rem;
+    padding: .7rem .9rem;
+    border: 1px solid #e8c7bd;
+    border-radius: .5rem;
+    background: #fff1ed;
+    color: #782b20;
+}
+
+/* Das Profil verwendet ein Raster für die Daten nach der Anmeldung. */
+.profil {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .9rem;
+    margin: 1rem 0 1.3rem;
+}
+
+.profil div {
+    padding: .75rem;
+    border: 1px solid var(--linie);
+    border-radius: .5rem;
+    background: #f4f7f2;
+}
+
+dt { color: var(--sekundaer); font-size: .875rem; }
+dd { font-weight: 650; overflow-wrap: anywhere; }
+
+.abmelden {
+    border-color: var(--linie);
+    color: var(--tinte);
+    background: var(--papier);
+}
+
+.abmelden:hover { background: #e5eee5; }
+
+.karte + .karte { margin-top: 1rem; }
+.karte h2 + p { margin-top: .45rem; }
+.tabelle { overflow-x: auto; }
+.tabelle table { width: 100%; border-collapse: collapse; margin-top: .8rem; }
+.tabelle th, .tabelle td {
+    text-align: left;
+    padding: .45rem .5rem;
+    border-bottom: 1px solid var(--linie);
+}
+.loeschen { background: #852c25; padding: .35rem .7rem; }
+.loeschen:hover { background: #6f241e; }
+.hinweis {
+    margin-bottom: 1rem;
+    padding: .7rem .9rem;
+    border-radius: .5rem;
+    background: #e1f0e7;
+    color: #1c4937;
+}
+
+@media (max-width: 28rem) {
+    .profil { grid-template-columns: 1fr; }
+}

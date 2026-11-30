@@ -1,0 +1,80 @@
+# Portainer: Stacks > Add stack > Web editor, Name: mitarbeiter-login.
+# Kopiere html/ und config/ nach /srv/docker/Mitarbeiter-Login.
+# Trage unten unter Environment variables über Add environment variable
+# MITARBEITER_DB_PASSWORT und MITARBEITER_START_PASSWORT ein.
+# Vergib für beide Variablen unterschiedliche Passwörter.
+# Die Loginseite öffnest du unter http://docker.local:8095/.
+
+services:
+  # web nimmt die Anfragen aus dem Browser an und führt den PHP-Code aus.
+  web:
+    image: php:8.4-apache
+    restart: unless-stopped
+    # Starte PHP erst, wenn die Prüfung des Datenbankdienstes erfolgreich ist.
+    depends_on:
+      db:
+        condition: service_healthy
+    # Links steht der Port der Debian-VM, rechts der HTTP-Port im Container.
+    ports:
+      - "8095:80"
+    # PHP liest diese Werte per getenv(). db ist der interne Dienstname.
+    # Der Platzhalter beim Passwort übernimmt den Wert aus Portainer.
+    environment:
+      DB_HOST: db
+      DB_NAME: mitarbeiter_login
+      DB_USER: login_app
+      DB_PASSWORD: "${MITARBEITER_DB_PASSWORT:?Datenbankpasswort fehlt}"
+      LOGIN_START_PASSWORT: "${MITARBEITER_START_PASSWORT:?Startpasswort fehlt}"
+    # source liegt auf Debian, target liegt im Container. Apache liefert html aus.
+    # config ist für PHP lesbar und liegt außerhalb des öffentlichen Webordners.
+    volumes:
+      - type: bind
+        source: /srv/docker/Mitarbeiter-Login/html
+        target: /var/www/html
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/docker/Mitarbeiter-Login/config
+        target: /var/www/config
+        read_only: true
+        bind:
+          create_host_path: false
+    # Installiere beim ersten Start des Containers den MariaDB-Treiber für PHP.
+    command:
+      - sh
+      - -ec
+      - |
+        if ! php -m | grep -qx pdo_mysql; then
+          docker-php-ext-install pdo_mysql
+        fi
+        exec apache2-foreground
+
+  # db speichert die Daten. PHP erreicht den Dienst über das interne Stack-Netz.
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    # MariaDB legt Datenbank und Benutzer beim ersten Start mit leerem Volume an.
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_DATABASE: mitarbeiter_login
+      MARIADB_USER: login_app
+      MARIADB_PASSWORD: "${MITARBEITER_DB_PASSWORT:?Datenbankpasswort fehlt}"
+    volumes:
+      - mitarbeiter_daten:/var/lib/mysql
+    # Prüft, ob MariaDB Verbindungen annimmt und InnoDB bereit ist.
+    healthcheck:
+      test:
+        - CMD
+        - healthcheck.sh
+        - --connect
+        - --innodb_initialized
+      start_period: 45s
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+# Im Volume bleiben die Tabellen erhalten, wenn der Container ersetzt wird.
+volumes:
+  mitarbeiter_daten:
