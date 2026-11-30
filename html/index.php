@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Die Dateien unter config laden die Einstellungen und bereiten die Tabellen vor.
 $config = require dirname(__DIR__) . '/config/config.php';
 require_once dirname(__DIR__) . '/config/bootstrap.php';
+require_once dirname(__DIR__) . '/config/mitarbeiter-verwaltung.php';
 
 // Das Cookie ordnet den Browser einer Sitzung auf dem Server zu.
 header('Cache-Control: no-store');
@@ -37,6 +38,8 @@ $bereit = false;
 $verwaltung = false;
 $mitarbeiter = [];
 $archiv = [];
+$formular = null;
+$bearbeitenId = null;
 
 try {
     $db = starteDatenbank($config);
@@ -75,27 +78,64 @@ try {
             $_SESSION = [];
             session_regenerate_id(true);
             weiterZurStartseite();
-        } elseif ($aktion === 'mitarbeiter_loeschen') {
+        } elseif ($aktion === 'mitarbeiter_anlegen' || $aktion === 'mitarbeiter_bearbeiten') {
+            $istBearbeitung = $aktion === 'mitarbeiter_bearbeiten';
             $id = filter_input(INPUT_POST, 'mitarbeiter_id', FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1],
             ]);
             if (!$verwaltung) {
                 http_response_code(403);
-                $meldung = 'Melde dich als demo an, um einen Mitarbeiter zu markieren.';
+                $meldung = 'Melde dich als demo an, um Mitarbeitende zu verwalten.';
+            } elseif ($istBearbeitung && !$id) {
+                http_response_code(400);
+                $meldung = 'Wähle zuerst den Eintrag aus, den du bearbeiten willst.';
+            } else {
+                $formular = mitarbeiterFormularwerte($_POST);
+                $bearbeitenId = $istBearbeitung ? $id : null;
+                try {
+                    speichereMitarbeiter($db, $formular, $bearbeitenId);
+                    $_SESSION['hinweis'] = $istBearbeitung
+                        ? 'Die Änderungen wurden gespeichert.'
+                        : 'Der Mitarbeitereintrag wurde angelegt.';
+                    weiterZurStartseite();
+                } catch (DomainException $fehler) {
+                    http_response_code(422);
+                    $meldung = $fehler->getMessage();
+                } catch (PDOException $fehler) {
+                    $meldung = match ((int) ($fehler->errorInfo[1] ?? 0)) {
+                        1062 => 'Diese Mitarbeiternummer ist bereits vergeben.',
+                        1452 => 'Die ausgewählte Person für die Vorgesetztenzuordnung fehlt.',
+                        default => throw $fehler,
+                    };
+                    http_response_code(409);
+                }
+            }
+        } elseif ($aktion === 'mitarbeiter_loeschen' || $aktion === 'mitarbeiter_wiederherstellen') {
+            $id = filter_input(INPUT_POST, 'mitarbeiter_id', FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+            if (!$verwaltung) {
+                http_response_code(403);
+                $meldung = 'Melde dich als demo an, um Mitarbeitende zu verwalten.';
             } elseif (!$id || $id === (int) $profil['id']) {
                 http_response_code(400);
-                $meldung = 'Wähle einen anderen aktiven Mitarbeitereintrag.';
+                $meldung = 'Wähle einen anderen Mitarbeitereintrag.';
             } else {
                 // Soft Delete verändert nur das Flag. Die Zeile und ihre Verweise bleiben erhalten.
-                $loeschen = $db->prepare(<<<'SQL'
-                    UPDATE mitarbeiter SET ist_geloescht = TRUE
-                    WHERE id = ? AND id <> ? AND ist_geloescht = FALSE
+                $ziel = $aktion === 'mitarbeiter_loeschen' ? 1 : 0;
+                $status = $db->prepare(<<<'SQL'
+                    UPDATE mitarbeiter SET ist_geloescht = ?
+                    WHERE id = ? AND id <> ? AND ist_geloescht <> ?
                     SQL
                 );
-                $loeschen->execute([$id, $profil['id']]);
-                $_SESSION['hinweis'] = $loeschen->rowCount() === 1
-                    ? 'Der Eintrag wurde als gelöscht markiert.'
-                    : 'Dieser Eintrag ist nicht mehr aktiv.';
+                $status->execute([$ziel, $id, $profil['id'], $ziel]);
+                if ($status->rowCount() === 1) {
+                    $_SESSION['hinweis'] = $ziel === 1
+                        ? 'Der Eintrag wurde als gelöscht markiert.'
+                        : 'Der Eintrag ist wieder aktiv.';
+                } else {
+                    $_SESSION['hinweis'] = 'Für diesen Eintrag war keine Änderung mehr nötig.';
+                }
                 weiterZurStartseite();
             }
         } elseif ($aktion === 'anmelden') {
@@ -143,12 +183,37 @@ try {
             SQL
         )->fetchAll();
         $archiv = $db->query(<<<'SQL'
-            SELECT mitarbeiter_nummer, vorname, nachname
+            SELECT id, mitarbeiter_nummer, vorname, nachname
             FROM mitarbeiter
             WHERE ist_geloescht <> FALSE
             ORDER BY mitarbeiter_nummer
             SQL
         )->fetchAll();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $id = filter_input(INPUT_GET, 'bearbeiten', FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+            if ($id) {
+                $suche = $db->prepare(<<<'SQL'
+                    SELECT mitarbeiter_nummer, vorname, nachname, abteilung, eintritts_datum,
+                           austritts_datum, gehalt, stundenlohn, wochenstunden, vorgesetzter_id
+                    FROM mitarbeiter
+                    WHERE id = ? AND ist_geloescht = FALSE
+                    SQL
+                );
+                $suche->execute([$id]);
+                $eintrag = $suche->fetch();
+                if ($eintrag) {
+                    $bearbeitenId = $id;
+                    $formular = mitarbeiterFormularwerte($eintrag);
+                } else {
+                    http_response_code(404);
+                    $meldung = 'Dieser Eintrag ist nicht mehr aktiv.';
+                }
+            } elseif (($_GET['neu'] ?? '') === '1') {
+                $formular = mitarbeiterFormularwerte([]);
+            }
+        }
     }
 } catch (InvalidArgumentException $fehler) {
     http_response_code(503);
@@ -212,9 +277,13 @@ try {
             </form>
         </section>
         <?php if ($verwaltung): ?>
+            <?php if ($formular !== null): ?>
+                <?php require dirname(__DIR__) . '/config/mitarbeiter-formular.php'; ?>
+            <?php endif; ?>
             <section class="karte" aria-labelledby="aktive-mitarbeiter">
                 <h2 id="aktive-mitarbeiter">Aktive Mitarbeitende</h2>
                 <p>Beim Löschen setzt MariaDB das Feld <code>ist_geloescht</code> auf <code>TRUE</code>.</p>
+                <p><a class="formularlink" href="?neu=1#mitarbeiter-formular">Mitarbeiter anlegen</a></p>
                 <div class="tabelle">
                     <table>
                         <thead>
@@ -226,7 +295,8 @@ try {
                                 <td><?= html($eintrag['mitarbeiter_nummer']) ?></td>
                                 <td><?= html($eintrag['vorname'] . ' ' . $eintrag['nachname']) ?></td>
                                 <td><?= html($eintrag['abteilung']) ?></td>
-                                <td>
+                                <td class="aktionen">
+                                    <a href="?bearbeiten=<?= (int) $eintrag['id'] ?>#mitarbeiter-formular">Bearbeiten</a>
                                     <?php if ((int) $eintrag['id'] === (int) $profil['id']): ?>
                                         Eigenes Profil
                                     <?php else: ?>
@@ -249,9 +319,17 @@ try {
                 <?php if ($archiv === []): ?>
                     <p>Aktuell ist kein Eintrag als gelöscht markiert.</p>
                 <?php else: ?>
-                    <ul>
+                    <ul class="archivliste">
                     <?php foreach ($archiv as $eintrag): ?>
-                        <li><?= html($eintrag['mitarbeiter_nummer'] . ' · ' . $eintrag['vorname'] . ' ' . $eintrag['nachname']) ?></li>
+                        <li>
+                            <?= html($eintrag['mitarbeiter_nummer'] . ' · ' . $eintrag['vorname'] . ' ' . $eintrag['nachname']) ?>
+                            <form method="post">
+                                <input type="hidden" name="aktion" value="mitarbeiter_wiederherstellen">
+                                <input type="hidden" name="csrf" value="<?= html($_SESSION['csrf']) ?>">
+                                <input type="hidden" name="mitarbeiter_id" value="<?= (int) $eintrag['id'] ?>">
+                                <button type="submit">Wiederherstellen</button>
+                            </form>
+                        </li>
                     <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>

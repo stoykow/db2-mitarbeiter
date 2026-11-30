@@ -28,11 +28,14 @@ Das Startpasswort dient der erstmaligen Einrichtung des Kontos. Bei einem vorhan
 
 Beim ersten Aufruf legt [bootstrap.php](config/bootstrap.php) fünf fiktive Mitarbeitende und das Konto `demo` an. Bei einer frischen Einrichtung gehört das Konto zu Alex Meyer. Sarah König ist wie im Ausgangsbestand bereits als gelöscht markiert. In [index.php](html/index.php) liest PHP beim Login den Hash mit einer vorbereiteten Abfrage. `password_verify()` prüft das eingegebene Passwort. Nach erfolgreicher Anmeldung speichert die Sitzung die Konto-ID. [PHP-Dokumentation](https://www.php.net/manual/de/function.password-verify.php)
 
-## Löschen als UPDATE nachvollziehen
+## Alle Schritte an einer Testperson ausprobieren
 
-1. Melde dich als `demo` an und klicke bei einem anderen aktiven Eintrag, etwa Thomas Bauer, auf **Löschen**.
-2. Vergleiche die Abschnitte **Aktive Mitarbeitende** und **Als gelöscht markiert**. Das eigene Profil bleibt für die Verwaltung verfügbar.
-3. Prüfe in der Datenbank, ob die Zeile dieselbe ID hat und `ist_geloescht` jetzt `1` ist. Das Formular setzt beim Speichern `ist_geloescht = TRUE`. Die aktive Liste verwendet `WHERE ist_geloescht = FALSE`.
+1. Melde dich als `demo` an. Klicke auf **Mitarbeiter anlegen**. Verwende eine freie Nummer wie `TEST-001`, einen erfundenen Vor- und Nachnamen, eine Abteilung und ein Eintrittsdatum. Klicke auf **Speichern**. PHP führt dafür ein `INSERT` aus.
+2. Klicke in der aktiven Liste bei **TEST-001** auf **Bearbeiten**. Ändere die Abteilung und speichere. PHP schreibt die Änderung mit `UPDATE` in dieselbe Zeile.
+3. Klicke bei deiner Testperson auf **Löschen**. Der Eintrag erscheint unter **Als gelöscht markiert**. Seine ID bleibt erhalten und `ist_geloescht` steht jetzt auf `1`. Das eigene Profil bleibt für die Verwaltung verfügbar.
+4. Klicke im unteren Abschnitt auf **Wiederherstellen**. Der Eintrag erscheint wieder in der aktiven Liste. PHP setzt dafür `ist_geloescht` auf `0`.
+
+Die Übung legt Mitarbeiterdaten an. Das Login-Konto ist eine eigene Tabelle. Für die Verwaltung nutzt du weiterhin `demo`.
 
 Öffne in Portainer die **Console** des Containers `db`. Mit dem folgenden Befehl gelangst du in die SQL-Sitzung. Gib dort das Datenbankpasswort ein.
 
