@@ -17,13 +17,13 @@ Eine kleine Mitarbeiterverwaltung für die DB2-Übungs-VM. Melde dich als `demo`
 
 [.env.example](.env.example) zeigt dieselben Variablen im Dateiformat `NAME=WERT`. Für diese Übung genügt die Eingabe direkt in Portainer.
 
-Das Startpasswort dient der erstmaligen Einrichtung des Kontos. Bei einem vorhandenen Stack kopierst du die aktualisierten Ordner `html` und `config` über SMB an dieselbe Stelle und lädst die Seite neu. PHP ergänzt die neuen Spalten und die fünf Beispielpersonen. Bestehende Personen, Konten und Passwörter bleiben im Volume `mitarbeiter_daten` erhalten.
+Das Startpasswort dient der erstmaligen Einrichtung des Kontos. Bei einem vorhandenen Stack kopierst du die aktualisierten Ordner `html` und `config` über SMB an dieselbe Stelle und lädst die Seite neu. PHP ergänzt die neuen Spalten und die fünf Beispielpersonen. Eine bereits vorhandene Löschspalte wird unter dem Namen `ist_geloescht` weitergeführt. Bestehende Personen, Konten und Passwörter bleiben im Volume `mitarbeiter_daten` erhalten.
 
 ## Tabellen und Anmeldung verstehen
 
 | Tabelle | Inhalt |
 |---|---|
-| `mitarbeiter` | Stammdaten, Eintritt und Austritt, Vergütung und `ist_gelaescht`. `vorgesetzter_id` verweist auf einen weiteren Mitarbeiter derselben Tabelle. |
+| `mitarbeiter` | Stammdaten, Eintritt und Austritt, Vergütung und `ist_geloescht`. `vorgesetzter_id` verweist auf einen weiteren Mitarbeiter derselben Tabelle. |
 | `mitarbeiter_konto` | Benutzername und Passwort-Hash. Ein eindeutiger Fremdschlüssel erlaubt höchstens ein Konto pro Mitarbeiter. |
 
 Beim ersten Aufruf legt [bootstrap.php](config/bootstrap.php) fünf fiktive Mitarbeitende und das Konto `demo` an. Bei einer frischen Einrichtung gehört das Konto zu Alex Meyer. Sarah König ist wie im Ausgangsbestand bereits als gelöscht markiert. In [index.php](html/index.php) liest PHP beim Login den Hash mit einer vorbereiteten Abfrage. `password_verify()` prüft das eingegebene Passwort. Nach erfolgreicher Anmeldung speichert die Sitzung die Konto-ID. [PHP-Dokumentation](https://www.php.net/manual/de/function.password-verify.php)
@@ -32,7 +32,7 @@ Beim ersten Aufruf legt [bootstrap.php](config/bootstrap.php) fünf fiktive Mita
 
 1. Melde dich als `demo` an und klicke bei einem anderen aktiven Eintrag, etwa Thomas Bauer, auf **Löschen**.
 2. Vergleiche die Abschnitte **Aktive Mitarbeitende** und **Als gelöscht markiert**. Das eigene Profil bleibt für die Verwaltung verfügbar.
-3. Prüfe in der Datenbank, ob die Zeile dieselbe ID hat und `ist_gelaescht` jetzt `1` ist. Das Formular setzt beim Speichern `ist_gelaescht = TRUE`. Die aktive Liste verwendet `WHERE ist_gelaescht = FALSE`.
+3. Prüfe in der Datenbank, ob die Zeile dieselbe ID hat und `ist_geloescht` jetzt `1` ist. Das Formular setzt beim Speichern `ist_geloescht = TRUE`. Die aktive Liste verwendet `WHERE ist_geloescht = FALSE`.
 
 Öffne in Portainer die **Console** des Containers `db`. Mit dem folgenden Befehl gelangst du in die SQL-Sitzung. Gib dort das Datenbankpasswort ein.
 

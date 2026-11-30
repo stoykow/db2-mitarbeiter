@@ -51,7 +51,7 @@ try {
             FROM mitarbeiter_konto AS k
             JOIN mitarbeiter AS m ON m.id = k.mitarbeiter_id
             LEFT JOIN mitarbeiter AS v ON v.id = m.vorgesetzter_id
-            WHERE k.id = ? AND m.ist_gelaescht = FALSE
+            WHERE k.id = ? AND m.ist_geloescht = FALSE
             SQL
         );
         $suche->execute([$_SESSION['konto_id']]);
@@ -88,8 +88,8 @@ try {
             } else {
                 // Soft Delete verändert nur das Flag. Die Zeile und ihre Verweise bleiben erhalten.
                 $loeschen = $db->prepare(<<<'SQL'
-                    UPDATE mitarbeiter SET ist_gelaescht = TRUE
-                    WHERE id = ? AND id <> ? AND ist_gelaescht = FALSE
+                    UPDATE mitarbeiter SET ist_geloescht = TRUE
+                    WHERE id = ? AND id <> ? AND ist_geloescht = FALSE
                     SQL
                 );
                 $loeschen->execute([$id, $profil['id']]);
@@ -111,7 +111,7 @@ try {
                     SELECT k.id, k.passwort_hash
                     FROM mitarbeiter_konto AS k
                     JOIN mitarbeiter AS m ON m.id = k.mitarbeiter_id
-                    WHERE k.benutzername = ? AND m.ist_gelaescht = FALSE
+                    WHERE k.benutzername = ? AND m.ist_geloescht = FALSE
                     SQL
                 );
                 $suche->execute([$benutzername]);
@@ -138,14 +138,14 @@ try {
         $mitarbeiter = $db->query(<<<'SQL'
             SELECT id, mitarbeiter_nummer, vorname, nachname, abteilung
             FROM mitarbeiter
-            WHERE ist_gelaescht = FALSE
+            WHERE ist_geloescht = FALSE
             ORDER BY mitarbeiter_nummer
             SQL
         )->fetchAll();
         $archiv = $db->query(<<<'SQL'
             SELECT mitarbeiter_nummer, vorname, nachname
             FROM mitarbeiter
-            WHERE ist_gelaescht <> FALSE
+            WHERE ist_geloescht <> FALSE
             ORDER BY mitarbeiter_nummer
             SQL
         )->fetchAll();
@@ -214,7 +214,7 @@ try {
         <?php if ($verwaltung): ?>
             <section class="karte" aria-labelledby="aktive-mitarbeiter">
                 <h2 id="aktive-mitarbeiter">Aktive Mitarbeitende</h2>
-                <p>Beim Löschen setzt MariaDB das Feld <code>ist_gelaescht</code> auf <code>TRUE</code>.</p>
+                <p>Beim Löschen setzt MariaDB das Feld <code>ist_geloescht</code> auf <code>TRUE</code>.</p>
                 <div class="tabelle">
                     <table>
                         <thead>

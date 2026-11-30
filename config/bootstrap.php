@@ -32,7 +32,7 @@ function starteDatenbank(array $config): PDO
             gehalt DECIMAL(10,2) NULL,
             stundenlohn DECIMAL(7,2) NULL,
             wochenstunden SMALLINT UNSIGNED NULL,
-            ist_gelaescht BOOLEAN NOT NULL DEFAULT FALSE,
+            ist_geloescht BOOLEAN NOT NULL DEFAULT FALSE,
             CONSTRAINT fk_mitarbeiter_vorgesetzter
                 FOREIGN KEY (vorgesetzter_id) REFERENCES mitarbeiter (id)
                 ON DELETE RESTRICT
@@ -44,17 +44,24 @@ function starteDatenbank(array $config): PDO
     $spalten = $db->query(<<<'SQL'
         SHOW COLUMNS FROM mitarbeiter
         WHERE Field IN ('austritts_datum', 'gehalt', 'stundenlohn',
-                        'wochenstunden', 'ist_gelaescht')
+                        'wochenstunden', 'ist_geloescht')
         SQL
     )->fetchAll();
     if (count($spalten) !== 5) {
+        // Das Umbenennen übernimmt auch bereits gesetzte Löschmarkierungen.
+        $db->exec(<<<'SQL'
+            ALTER TABLE mitarbeiter
+                CHANGE COLUMN IF EXISTS ist_gelaescht ist_geloescht
+                    BOOLEAN NOT NULL DEFAULT FALSE
+            SQL
+        );
         $db->exec(<<<'SQL'
             ALTER TABLE mitarbeiter
                 ADD COLUMN IF NOT EXISTS austritts_datum DATE NULL,
                 ADD COLUMN IF NOT EXISTS gehalt DECIMAL(10,2) NULL,
                 ADD COLUMN IF NOT EXISTS stundenlohn DECIMAL(7,2) NULL,
                 ADD COLUMN IF NOT EXISTS wochenstunden SMALLINT UNSIGNED NULL,
-                ADD COLUMN IF NOT EXISTS ist_gelaescht BOOLEAN NOT NULL DEFAULT FALSE
+                ADD COLUMN IF NOT EXISTS ist_geloescht BOOLEAN NOT NULL DEFAULT FALSE
             SQL
         );
     }
@@ -112,7 +119,7 @@ function legeBeispieldatenAn(PDO $db): void
     $einfuegen = $db->prepare(<<<'SQL'
         INSERT INTO mitarbeiter (
             mitarbeiter_nummer, vorname, nachname, abteilung, eintritts_datum,
-            austritts_datum, gehalt, stundenlohn, wochenstunden, ist_gelaescht,
+            austritts_datum, gehalt, stundenlohn, wochenstunden, ist_geloescht,
             vorgesetzter_id
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -152,7 +159,7 @@ function legeDemokontoAn(PDO $db, string $passwort): void
     $konto = $db->prepare(<<<'SQL'
         INSERT INTO mitarbeiter_konto (mitarbeiter_id, benutzername, passwort_hash)
         SELECT id, 'demo', ? FROM mitarbeiter
-        WHERE mitarbeiter_nummer = 'MA-003' AND ist_gelaescht = FALSE
+        WHERE mitarbeiter_nummer = 'MA-003' AND ist_geloescht = FALSE
         ON DUPLICATE KEY UPDATE id = mitarbeiter_konto.id
         SQL
     );

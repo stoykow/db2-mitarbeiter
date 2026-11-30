@@ -12,14 +12,14 @@ SHOW CREATE TABLE mitarbeiter_konto;
 -- 2. Lies die Mitarbeitenden einzeln. Vergleiche id und vorgesetzter_id.
 -- Bei Alex steht in vorgesetzter_id die ID von Max. NULL bedeutet keine Zuordnung.
 SELECT id, mitarbeiter_nummer, vorname, nachname, vorgesetzter_id,
-       gehalt, stundenlohn, wochenstunden, ist_gelaescht
+       gehalt, stundenlohn, wochenstunden, ist_geloescht
 FROM mitarbeiter
 ORDER BY mitarbeiter_nummer;
 
 -- Kontrolliere nach dem Klick auf „Löschen“: Die Zeile ist weiterhin gespeichert.
-SELECT id, mitarbeiter_nummer, vorname, nachname, ist_gelaescht
+SELECT id, mitarbeiter_nummer, vorname, nachname, ist_geloescht
 FROM mitarbeiter
-WHERE ist_gelaescht = TRUE
+WHERE ist_geloescht = TRUE
 ORDER BY mitarbeiter_nummer;
 
 -- 3. Die mitarbeiter_id des Kontos demo verweist auf die id des Mitarbeiters Alex.
